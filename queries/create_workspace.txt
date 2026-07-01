@@ -1,4 +1,4 @@
-The code given to you so far in the file Analysis.ipynb is an analysis pipeline, minus the statistical analysis.
+The code given to you so far in the file Analysis.py is an analysis pipeline, minus the statistical analysis.
 You will now start implementing the statistical analysis with cabinetry, by creating a workspace.
 First, check if cabinetry has been imported in the analysis file; if not, import it.
 The easiest way to create a cabinetry workspace is to start with a configuration object.  This is imported from a .yml file

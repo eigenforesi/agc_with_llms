@@ -1,7 +1,10 @@
 import subprocess
 import shutil
+import pty
+import os
 from pathlib import Path
 import json
+import time
 from prompts import Prompt, PromptDict
 from analyze import compare_configs
 
@@ -36,21 +39,28 @@ def getIDQuery(directory: PromptDict):
         user_query = input("Enter query for Claude:\n>")
         return identifier, user_query
     elif method == "2":
-        filepath = '../queries/' + input("Enter the file path of the .txt file containing the query (relative to queries directory, without .txt): ") + '.txt'
-        try:
-            with open(filepath, "r", encoding="utf-8") as f:
-                user_query = f.read()
-            identifier = filepath.split("/")[-1].split(".")[0] # use the filename without .txt and directory name
-            return identifier, user_query
-        except FileNotFoundError:
-            print("File not found.")
-            return None, None
+        filename = input("Enter the file path of the .txt file containing the query (relative to queries directory, without .txt): ")
+        return extractQueryFromFile(filename)
     else:
         print("Invalid input.")
         return None, None
 
+def extractQueryFromFile(filename: str):
+    filepath = '../queries/' + filename + '.txt'
+    try:
+        with open(filepath, "r", encoding="utf-8") as f:
+            user_query = f.read()
+        identifier = filepath.split("/")[-1].split(".")[0] # use the filename without .txt and directory name
+        return identifier, user_query
+    except FileNotFoundError:
+        print("File not found.")
+        return None, None
+    
 # Give the query to Claude and get output and error logs, save as Prompt object
+# Using pseudo-terminal
 def promptClaude(identifier: str, query: str):
+    # Record how many seconds it took to run the query
+    start_time = time.perf_counter()
     process = subprocess.run(
         ["claude", "-p", query + "\n"],
         capture_output=True,
@@ -62,8 +72,11 @@ def promptClaude(identifier: str, query: str):
     
     prompt = Prompt(identifier, query, process.stdout, process.stderr, process.returncode, (process.returncode == 0))
     print("Saved prompt object")
+    end_time = time.perf_counter()
+    print(f"Time taken to run query: {end_time - start_time:.4f} seconds")
     return prompt
 
+    
 # Extract the unified diff from the output log of a prompt, if it exists, else return None
 def extractDiff(prompt: Prompt):
     output = prompt.output

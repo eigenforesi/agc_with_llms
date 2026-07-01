@@ -1,4 +1,4 @@
-Use the information given to you in the notebook Analysis.ipynb in order to create a .yml file representing the configuration of the statistical analysis.  
+Use the information given to you in the notebook Analysis.py in order to create a .yml file representing the configuration of the statistical analysis.  
 Put this new file in the sandbox, do not modify any other files, and name the file config_test.yml.  
 Below is a brief summary of general guidelines you should follow, the syntax and exact structure you should follow for creating the .yml file, and the meanings of every entry in the config file.
 

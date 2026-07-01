@@ -1,8 +1,8 @@
-The code given to you so far in Analysis.ipynb is an anlysis pipeline that is written up until the creation of a statistical workspace.
+The code given to you so far in Analysis.py is an anlysis pipeline that is written up until the creation of a statistical workspace.
 This statistical workspace contains information on the model for our data, and the data itself.
 You will now write code to take this workspace and actually perform the fit, generating output plots for the user to analyse the results.
 
-Start a new cell in the Analysis.ipynb file and implement as follows:
+Start a new line of code in the Analysis.py file and implement as follows:
 
 Write the code snippet `model, data = cabinetry.model_utils.model_and_data(<workspace>)`.  This creates model and data objects
 The argument <workspace> is to be replaced by the name of the cabinetry workspace objects previously created.
@@ -56,4 +56,4 @@ Then save and export this figure like so:
 utils.save_figure("<Descriptive name for the post-fit plot in this region>")
 
 
-For each new plot being made, start a new cell for better organization.
+For each new plot being made, start a new block of code (separate by line space and comment) for better organization.

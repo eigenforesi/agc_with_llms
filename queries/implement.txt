@@ -1,5 +1,5 @@
-Implement the statistical analysis with cabinetry for the existing pipeline in Analysis.ipynb.
-Create a new code cell for each major step.
+Implement the statistical analysis with cabinetry for the existing pipeline in Analysis.py.
+Create a new code block (separated by an empty line) for each major step.
 Use the following general information to guide your implementation:
 
 General info:
@@ -8,3 +8,8 @@ Regions:  Just one signal region
 Samples:  Data, Signal MC, Background ZZ*, Background Z ttbar
 Systematics:  scale factor variation, 4l mass variation, ZZ normalization
 NormFactors:  signal normalization
+
+Create a directory called figures in the same directory as the Analysis pipeline (Claude_Sandbox), so figures is a sub-directory of Claude_Sandbox.
+Save and output plots as .pdf and .png files in this figures directory.
+
+RUN the Analysis.py file and capture any error output it gives.  If there is an error, examine the error message and correct the error to the best of your ability.  Run this code again until there are no more errors and the output looks as you would expect.
