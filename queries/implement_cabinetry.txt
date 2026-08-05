@@ -1,0 +1,24 @@
+Implement the statistical analysis with cabinetry for the existing pipeline in Analysis.py.
+Create a new code block (separated by an empty line) for each major step.
+Use the following general information to guide your implementation:
+
+General info:
+POI:  Signal normalization
+Regions:  Just one signal region
+Samples:  Data, Signal MC, Background ZZ*, Background Z ttbar
+Systematics:  scale factor variation, 4l mass variation, ZZ normalization
+NormFactors:  signal normalization
+
+Put plots in the figures directory (it should be a sub-directory of the Claude_Sandbox directory).
+If such a figures directory does not already exist, create a new one in the Claude_Sandbox directory.
+Save and output plots as .pdf and .png files in this figures directory.
+
+RUN the Analysis.py file and capture any error output it gives.  If there is an error, examine the error message and correct the error to the best of your ability.  Run this code again until there are no more errors and the output looks as you would expect.
+
+Also, output a .json file called results.json and in it, and store two parameters in it, the poi value and the poi error.
+Format them in the .json file as: 
+{
+    "poi_val" : x
+    "poi_err" : y
+}
+where x and y are the value and error of the parameter of interest (poi), respectively.

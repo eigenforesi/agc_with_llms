@@ -1,9 +1,10 @@
-Implement the statistical analysis with cabinetry for the existing pipeline in Analysis.py.
+Implement the histogram plotting component for the existing pipeline in Analysis.py.
+The necessary info for this can be found in the claude skill hist-plotter
 Create a new code block (separated by an empty line) for each major step.
 Use the following general information to guide your implementation:
 
 General info:
-POI:  Signal normalization
+Discriminating variable:  m4l (mass of the 4 leptons in the final state)
 Regions:  Just one signal region
 Samples:  Data, Signal MC, Background ZZ*, Background Z ttbar
 Systematics:  scale factor variation, 4l mass variation, ZZ normalization

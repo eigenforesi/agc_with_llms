@@ -1,6 +1,10 @@
 {
-  "additionalDirectories": ["Claude_Sandbox"],
   "permissions": {
-    "allow": ["Read", "Edit(/Claude_Sandbox/**)", "Bash"]
+    "allow": [
+      "Read(/**)",
+      "Edit(/Claude_Sandbox/**)",
+      "Bash"
+    ],
+    "defaultMode": "default"
   }
 }

@@ -1,0 +1,15 @@
+Implement the dataset retrieval component for the existing pipeline in Analysis.py.
+The necessary info for this can be found in the claude skill dataset-retrieval
+Create a new code block (separated by an empty line) for each major step.
+Use the following general information to guide your implementation:
+
+General info:
+Datasets:  use the input_files dictionary already defined earlier in the pipeline (Data, Background Z ttbar, Background ZZ*, Signal)
+Tree name:  mini
+Final state / event selection:  exactly four leptons (lep_n == 4)
+Columns needed downstream:  lepton pt, eta, phi, energy, charge, type, mcWeight, and the scale factors scaleFactor_ELE, scaleFactor_MUON, scaleFactor_LepTRIGGER, scaleFactor_PILEUP
+Systematics computed at query stage:  scale factor variation (product of the four scale factors above, scaled up by 1.1 and down by 0.9)
+Query method:  func_adl (FuncADL_Uproot), with an UprootRaw alternative selected via the USE_SERVICEX_UPROOT_RAW flag defined earlier in the pipeline
+Global settings:  IGNORE_CACHE (defined earlier in the pipeline)
+
+RUN the Analysis.py file and capture any error output it gives.  If there is an error, examine the error message and correct the error to the best of your ability.  Run this code again until there are no more errors and the output looks as you would expect.

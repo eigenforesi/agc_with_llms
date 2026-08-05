@@ -1,0 +1,14 @@
+Implement the coffea processing component for the existing pipeline in Analysis.py.
+The necessary info for this can be found in the claude skill coffea-processing
+Create a new code block (separated by an empty line) for each major step.
+Use the following general information to guide your implementation:
+
+General info:
+Discriminating variable:  m4l (mass of the 4 leptons in the final state)
+Final state:  Exactly two pairs of leptons (in each pair, one lepton and one antilepton of the same flavor).  Each pair can have electrons or muons.
+Regions:  Just one signal region
+Samples:  Data, Signal MC, Background ZZ*, Background Z ttbar
+Systematics:  scale factor variation, 4l mass variation, ZZ normalization
+NormFactors:  signal normalization
+
+RUN the Analysis.py file and capture any error output it gives.  If there is an error, examine the error message and correct the error to the best of your ability.  Run this code again until there are no more errors and the output looks as you would expect.

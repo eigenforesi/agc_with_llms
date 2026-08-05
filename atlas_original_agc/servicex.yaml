@@ -1,0 +1,5 @@
+api_endpoints:
+  - name: servicex
+    endpoint: https://servicex.af.uchicago.edu/
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJmcmVzaCI6ZmFsc2UsImlhdCI6MTc2ODUxMTcxOSwianRpIjoiNjRlODI0MjAtYmVjNS00NWI3LWFjMjAtMGRkY2YyZDJkM2I0IiwidHlwZSI6InJlZnJlc2giLCJzdWIiOiJtYXR0LmZvcmVzaUBjZXJuLmNoIiwibmJmIjoxNzY4NTExNzE5LCJjc3JmIjoiYjY1N2Y2MDAtYWQzOC00YmQ4LWEwYmEtOTBhMTczZWMyN2M5In0.gwfl8CeZclQ4IEggzf_CfLNyRTAmb9Yu1VPcNLMtWro
+default_endpoint: servicex

@@ -13,12 +13,10 @@ from analyze import compare_configs
 # Global info
 jsonl_filename = "../runs_archive.jsonl"
 prompt_prefix = """
-FILE EDIT POLICY (must follow):
-- Do not write, edit, delete, or rename any files.
-- If changes are needed, output a unified diff only.
-- The diff must include file paths and enough context lines to apply cleanly.
-- Do not include any explanation inside the diff block.
-- If information is missing to generate a correct diff, ask one concise question.
+This is a non-interactive, one-shot session. Do not run any command in the background 
+or defer work expecting a later follow-up — you will not be notified and the process 
+will be killed as soon as you respond. Run all commands synchronously and wait for them 
+to complete before ending your turn.
 """
 
             
@@ -62,7 +60,8 @@ def promptClaude(identifier: str, query: str):
     # Record how many seconds it took to run the query
     start_time = time.perf_counter()
     process = subprocess.run(
-        ["claude", "-p", query + "\n"],
+        # ["claude", "-p", prompt_prefix + "\n" + query + "\n"],
+        ["./run_automate.sh", prompt_prefix + "\n" + query + "\n"],
         capture_output=True,
         text=True
     )

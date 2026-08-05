@@ -1,9 +1,15 @@
 run_archives/*
+!run_archives/README.md
 generated_files/*
+!generated_files/README.md
+analyser_plots/*
+!analyser_plots/README.md
 Agc_claude/Claude_Sandbox/*
 !Agc_claude/Claude_Sandbox/Analysis.ipynb
 Agc_claude/.claude/skills/*
 !Agc_claude/.claude/skills/cabinetry-analysis
-
+!Agc_claude/.claude/skills/hist-plotter
+!Agc_claude/.claude/skills/coffea-processor
 __pycache__/
 .ipynb_checkpoints/
+Agc_claude/.container/
