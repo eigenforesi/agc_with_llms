@@ -1,3 +1,0 @@
-I would like to implement an H->ZZ->4l analysis in a python file.  This analysis can be divided into five stages:
-
-1. Datasets

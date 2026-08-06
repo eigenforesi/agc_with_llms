@@ -14,3 +14,4 @@ Agc_claude/.claude/skills/*
 __pycache__/
 .ipynb_checkpoints/
 Agc_claude/.container/
+servicex.yaml
