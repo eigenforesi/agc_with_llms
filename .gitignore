@@ -9,7 +9,8 @@ Agc_claude/Claude_Sandbox/*
 Agc_claude/.claude/skills/*
 !Agc_claude/.claude/skills/cabinetry-analysis
 !Agc_claude/.claude/skills/hist-plotter
-!Agc_claude/.claude/skills/coffea-processor
+!Agc_claude/.claude/skills/coffea-processing
+!Agc_claude/.claude/skills/dataset-retrieval
 __pycache__/
 .ipynb_checkpoints/
 Agc_claude/.container/

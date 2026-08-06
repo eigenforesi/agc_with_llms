@@ -400,6 +400,13 @@ STUDIES = {
         "clear_sandbox": True,
         "seq": False,
     },
+    "cms_agc": {
+        "query_files": ["implement_cms_agc"],
+        "start_dir": "start_files_cms",
+        "study_name": "cms_agc",
+        "clear_sandbox": True,
+        "seq": False,
+    }
 }
 
 
