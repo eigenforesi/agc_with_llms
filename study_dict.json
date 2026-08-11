@@ -1,0 +1,107 @@
+{
+    "cabinetry": {
+        "query_files": ["implement_cabinetry"],
+        "start_dir": "start_files_cabinetry",
+        "study_name": "cabinetry_analysis",
+        "clear_sandbox": false,
+        "seq": false
+    },
+    "plot": {
+        "query_files": ["implement_plotter"],
+        "start_dir": "start_files_hist",
+        "study_name": "hist_plotting",
+        "clear_sandbox": true,
+        "seq": false
+    },
+    "plot_cabinetry": {
+        "query_files": ["implement_plotter", "implement_cabinetry"],
+        "start_dir": "start_files_hist",
+        "study_name": "plot_cabinetry",
+        "clear_sandbox": true,
+        "seq": true
+    },
+    "coffea": {
+        "query_files": ["implement_coffea"],
+        "start_dir": "start_files_coffea",
+        "study_name": "coffea_analysis",
+        "clear_sandbox": false,
+        "seq": false
+    },
+    "coffea_plot_cabinetry": {
+        "query_files": ["implement_coffea", "implement_plotter", "implement_cabinetry"],
+        "start_dir": "start_files_coffea",
+        "study_name": "coffea_plot_cabinetry",
+        "clear_sandbox": true,
+        "seq": true
+    },
+    "servicex": {
+        "query_files": ["implement_servicex"],
+        "start_dir": "start_files_servicex",
+        "study_name": "servicex_analysis",
+        "clear_sandbox": false,
+        "seq": false
+    },
+    "servicex_coffea_plot_cabinetry": {
+        "query_files": ["implement_servicex", "implement_coffea", "implement_plotter", "implement_cabinetry"],
+        "start_dir": "start_files_servicex",
+        "study_name": "servicex_coffea_plot_cabinetry",
+        "clear_sandbox": true,
+        "seq": true
+    },
+    "agc_full": {
+        "query_files": ["implement_agc_full"],
+        "start_dir": "start_files_servicex",
+        "study_name": "agc_full",
+        "clear_sandbox": true,
+        "seq": false
+    },
+    "cms_agc": {
+        "query_files": ["implement_cms_agc"],
+        "start_dir": "start_files_cms",
+        "study_name": "cms_agc",
+        "clear_sandbox": true,
+        "seq": false
+    },
+    "cms_agc_config": {
+        "query_files": ["implement_cms_agc_1_config_fileset"],
+        "start_dir": "start_files_cms",
+        "study_name": "cms_agc_config_fileset",
+        "clear_sandbox": true,
+        "seq": false
+    },
+    "cms_agc_dataset": {
+        "query_files": ["implement_cms_agc_2_dataset_retrieval"],
+        "start_dir": "start_files_cms_dataset",
+        "study_name": "cms_agc_dataset_retrieval",
+        "clear_sandbox": true,
+        "seq": false
+    },
+    "cms_agc_processor": {
+        "query_files": ["implement_cms_agc_3_coffea_processor"],
+        "start_dir": "start_files_cms_processor",
+        "study_name": "cms_agc_coffea_processor",
+        "clear_sandbox": true,
+        "seq": false
+    },
+    "cms_agc_pipeline": {
+        "query_files": ["implement_cms_agc_4_pipeline_execution"],
+        "start_dir": "start_files_cms_pipeline",
+        "study_name": "cms_agc_pipeline_execution",
+        "clear_sandbox": true,
+        "seq": false
+    },
+    "cms_agc_histograms": {
+        "query_files": ["implement_cms_agc_5_histograms_plotting"],
+        "start_dir": "start_files_cms_histograms",
+        "study_name": "cms_agc_histograms_plotting",
+        "clear_sandbox": true,
+        "seq": false
+    },
+    "cms_agc_statistics": {
+        "query_files": ["implement_cms_agc_6_statistical_analysis"],
+        "start_dir": "start_files_cms_statistics",
+        "study_name": "cms_agc_statistical_analysis",
+        "clear_sandbox": true,
+        "seq": false
+    }
+}

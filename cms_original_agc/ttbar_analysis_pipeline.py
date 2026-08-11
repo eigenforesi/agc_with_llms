@@ -90,10 +90,10 @@ logging.getLogger("cabinetry").setLevel(logging.INFO)
 N_FILES_MAX_PER_SAMPLE = 5
 
 # enable Dask
-USE_DASK = True
+USE_DASK = False
 
 # enable ServiceX, specify options
-USE_SERVICEX = False
+USE_SERVICEX = True
 USE_SERVICEX_UPROOT_RAW = True # set False to use func_adl instead
 USE_SERVICEX_DOWNLOAD = False # set False to use remote data access
 

@@ -1,87 +1,102 @@
 ---
 name: hist-plotter
-description: Guidance for plotting the histograms of data and the discriminating variable, and saving histograms to a .root file.
+description: Guidance for plotting histograms produced by a coffea processor - stacked per-region plots, systematic-variation comparison plots, and grids of auxiliary/feature histograms - and saving them (figures and a .root file) in preparation for statistical analysis.
 ---
 
 # Histogram Plotter
 
 ## Overview
 
-This skill provides the necessary information to take an existing analysis pipeline up until the point where the histograms of the data and the discriminating variable are created.  This will plot the histograms using the libraries mplhep, hist, and matplotlib, and then save the histograms to a .root file using uproot.  This is in preparation for the statistical analysis which will be implemented later.
+This skill provides the necessary information to take an existing analysis pipeline up until the point where histograms have been produced (e.g. by `coffea-processing`), and turn them into saved figures and a `.root` file ready for the statistical-analysis step (see `cabinetry-analysis`).
 
 ## Existing analysis pipeline and what you should have
 
-At this point in the analysis pipeline, you should have:
-
-- An object called `all_histograms` - this is the object storing all the histogram data which we will put nicely on histograms and save them
+At this point in the analysis pipeline, you should have `all_histograms` — a dict of `hist.Hist` objects. Depending on how the processor was written, this may be a single histogram, one per analysis region, and/or a further dict of auxiliary histograms (e.g. one per ML input feature).
 
 ## Core workflow
 
-To implement this step, you must:
+1. Check whether the analysis's support package already provides plotting/saving helpers (e.g. a `save_figure`, `plot_errorband`, or `save_histograms` utility) — prefer these over hand-rolled `plt.savefig`/`uproot.recreate` code, since they typically already handle consistent styling, saving both `.pdf` and `.png`, and building pseudo-data. Only fall back to the manual approach below if no such helper exists.
+2. Produce a stacked per-process plot of each region's nominal histogram.
+3. If there is more than one systematic variation, produce comparison plots overlaying nominal against each variation (grouped by systematic category) rather than stacking them.
+4. If there are auxiliary histograms (e.g. one per ML input feature), plot each — a grid of subplots if there are many.
+5. Save every figure as both `.pdf` and `.png`, in a figures directory (create it first if it doesn't exist).
+6. Save histograms to a `.root` file for the statistical-analysis step.
 
-1. Produce a histogram of the discriminating variable with the signal, background, and data overlaid on the same plot.  This will be done using the libraries mplhep, hist, and matplotlib.
+## Plot a stacked per-process histogram
 
-2. Produce histograms of kinematic variables and save them to a .root file using uproot.  This will be done for all regions.
+Make sure `mplhep`, `hist`, and `matplotlib` are imported.
 
-## Plot discriminating variable
+If data is filled into the same histogram as MC (unified schema — see `coffea-processing`), plot it stacked directly:
+```python
+<hist_obj>[<slice for the nominal variation>, :, "nominal"].stack("process")[::-1].plot(stack=True, histtype="fill", linewidth=1, edgecolor="grey")
+plt.legend(frameon=False)
+plt.xlabel("<observable label>")
+```
 
-First, make sure the libraries `mplhep`, `hist`, and `matplotlib` are imported.
-
-We will now plot the discriminating variable on a histogram.
-
-Use mplhep.histplot() to plot the actual data as:
-
+If data is kept in a separate histogram from MC (data/MC-split schema), plot data as points on top of the stacked MC instead:
 ```python
 mplhep.histplot(all_histograms['data'], label='Data', color='black', histtype='errorbar')
+hist.Hist.plot1d(all_histograms['MC'][:, :, 'nominal'], stack=True, histtype='fill', color=[<one color per process>])
 ```
+Add an MC statistical-uncertainty error band if the support package provides one (e.g. a `plot_errorband` utility).
 
-Now we will use hist.Hist.plot1d() to plot the signal and background histograms on top of the data (right now every bin may not add up to the data, but this will be the case later when we do the statistical analysis).  Use the following code to plot the signal and background histograms:
+If there are multiple regions, repeat this once per region — with a title/xlabel describing that region — rather than only plotting one.
+
+## Plot systematic-variation comparisons
+
+For each systematic that's meaningful to inspect visually, overlay nominal and each variation as line plots for a single representative process (not stacked, since the goal is to compare shapes rather than yields):
 
 ```python
-hist.Hist.plot1d(all_histograms['MC'][:, :, 'nominal'],
-stack=True,
-histtype='fill',
-color=<"Make a list of a color of your choice for every process, signal and different backgrounds">)
+<hist_obj>[<slice>, "<process>", "nominal"].plot(label="nominal", linewidth=2)
+<hist_obj>[<slice>, "<process>", "<variation_name>"].plot(label="<readable label>", linewidth=2)
+# ... one line per variation to compare ...
+plt.legend(frameon=False)
+plt.xlabel("<observable label>")
+plt.title("<systematic category> variations")
 ```
-Do not forget to replace the argument for the color with an actual list of colors for the signal and different backgrounds.
+Group systematics that are conceptually related into the same comparison plot (e.g. all b-tagging variations together, all jet-energy variations together) rather than making one plot per individual systematic.
 
-We want to plot an error band for the MC predicted statistical undertainties on the same plot.  Use the following code to do this:
+## Plot auxiliary/feature histograms
 
+If the analysis produces one histogram per auxiliary variable (e.g. ML input features), loop over them and plot each; use a subplot grid rather than one figure per feature if there are more than a handful:
 ```python
-utils.plot_errorband(bin_edge_low, bin_edge_high, num_bins, all_histograms)
-```
-
-Finally, save the plot as a .png and .pdf file:
-
-```python
-plt.savefig("<name of discriminating variable>")
-```
-
-Replace <name of discriminating variable> with the actual name of the discriminating variable.
-
-
-## Plot histograms of variable, scale factors, and variations and save to .root file
-
-We are now going to plot the discriminating variable, along with the scale factors and variations generated previously by MC simulation, along with the histogram of the data, and save them to a .root file.  This will allow us to make a statistical model taking into account all this information.
-
-First create a file called `histograms.root`:
-
-```python
-file_name = "histograms.root"
+fig, axs = plt.subplots(<rows>, <cols>, figsize=(<w>, <h>))
+for i, feature_name in enumerate(<feature_names>):
+    row, col = <index into axs>
+    <hist_obj>[feature_name][:, :, "nominal"].stack("process").project("observable").plot(
+        stack=True, histtype="fill", linewidth=1, edgecolor="grey", ax=axs[row, col]
+    )
+    axs[row, col].legend(frameon=False)
 ```
 
-Make sure uproot is imported, and then use the following code to save the histograms to the newly created .root file:
+## Save figures
 
+Prefer a support-package helper if one exists (it typically saves both formats and applies consistent styling):
 ```python
-with uproot.recreate(file_name) as f:
+utils.save_figure("<descriptive plot name>")
+```
+Otherwise, save both formats manually into the figures directory:
+```python
+plt.savefig("<figures_dir>/<name>.pdf")
+plt.savefig("<figures_dir>/<name>.png")
+```
+
+## Save histograms to disk
+
+Prefer a support-package helper if one exists — it may already know how to serialize multi-axis `hist.Hist` objects and build pseudo-data from the sum of MC:
+```python
+utils.file_output.save_histograms(<hist_dict>, "<name>.root")
+```
+
+If no such helper exists, write directly with `uproot`, looping over every process (and every systematic variation that needs to be available downstream) explicitly:
+```python
+with uproot.recreate("<name>.root") as f:
     f["data"] = all_histograms['data']
-
-    # Now, for every process (signal and backgrounds):
-    f["<name of process>"] = all_histograms['MC'][:, <process>, 'nominal']
-    f["<name of process>_SF_up"] = all_histograms['MC'][:, <process>, 'scaleFactorUP']
-    f["<name of process>_SF_down"] = all_histograms['MC'][:, <process>, 'scaleFactorDOWN']
-    f["<name of process>_<name of discriminating variable>_up"] = all_histograms['MC'][:, <process>, '<name of discriminating variable>UP']
-    f["<name of process>_<name of discriminating variable>_down"] = all_histograms['MC'][:, <process>, '<name of discriminating variable>DOWN']
+    f["<process>"] = all_histograms['MC'][:, <process>, 'nominal']
+    f["<process>_<systematic>_up"] = all_histograms['MC'][:, <process>, '<systematic>UP']
+    f["<process>_<systematic>_down"] = all_histograms['MC'][:, <process>, '<systematic>DOWN']
+    # repeat for every process, and every systematic each process needs
 ```
+Match the naming convention used when the systematics were filled (see `corrections-systematics`) so the downstream `cabinetry` config's `VariationPath` entries line up with these histogram names.
 
-Be sure to replace all the placeholders in <> with their actual names, and repeat this code for every signal and background process we have, ensuring it is inside the with statement.
+For each new plot or file being produced, start a new code block (separated by an empty line) for better organization.

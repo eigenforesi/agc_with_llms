@@ -1,6 +1,7 @@
 from prompts import Prompt, PromptDict
 from claude_controller import promptClaude, extractQueryFromFile
 import argparse
+import json
 import shutil
 import os
 
@@ -30,11 +31,16 @@ class Trial:
         file_list = os.listdir(starting_dir)
         # Exclude any files or directories in the exclude list
         file_list = [file for file in file_list if file not in exclude]
-        # Copy each file
+        # Copy each file (or directory, e.g. a supporting 'utils' package)
         for file in file_list:
-            # If file exists in the start_files directory, copy it to Claude_Sandbox
-            if os.path.exists(os.path.join(starting_dir, file)):
-                src_file = os.path.join(starting_dir, file)
+            src_file = os.path.join(starting_dir, file)
+            if os.path.isdir(src_file):
+                shutil.copytree(
+                    src_file,
+                    os.path.join('Claude_Sandbox', file),
+                    ignore=shutil.ignore_patterns('__pycache__'),
+                )
+            elif os.path.exists(src_file):
                 shutil.copy(src_file, 'Claude_Sandbox/')
             else:  # Print message if the file does not exist
                 print(f"File {file} does not exist in the {starting_dir} directory.  Skipping this file.")
@@ -343,71 +349,9 @@ def generate_seqtrial(filenames, start_dir, runfile_name='Analysis.py'):
 # the display name for the study, whether the sandbox should be cleared (vs. stashed)
 # before running, and whether the study is a sequence of prompts (SeqStudy/SeqTrial)
 # or a single prompt (Study/Trial).
-STUDIES = {
-    "cabinetry": {
-        "query_files": ["implement_cabinetry"],
-        "start_dir": "start_files_cabinetry",
-        "study_name": "cabinetry_analysis",
-        "clear_sandbox": False,
-        "seq": False,
-    },
-    "plot": {
-        "query_files": ["implement_plotter"],
-        "start_dir": "start_files_hist",
-        "study_name": "hist_plotting",
-        "clear_sandbox": True,
-        "seq": False,
-    },
-    "plot_cabinetry": {
-        "query_files": ["implement_plotter", "implement_cabinetry"],
-        "start_dir": "start_files_hist",
-        "study_name": "plot_cabinetry",
-        "clear_sandbox": True,
-        "seq": True,
-    },
-    "coffea": {
-        "query_files": ["implement_coffea"],
-        "start_dir": "start_files_coffea",
-        "study_name": "coffea_analysis",
-        "clear_sandbox": False,
-        "seq": False,
-    },
-    "coffea_plot_cabinetry": {
-        "query_files": ["implement_coffea", "implement_plotter", "implement_cabinetry"],
-        "start_dir": "start_files_coffea",
-        "study_name": "coffea_plot_cabinetry",
-        "clear_sandbox": True,
-        "seq": True,
-    },
-    "servicex": {
-            "query_files": ["implement_servicex"],
-            "start_dir": "start_files_servicex",
-            "study_name": "servicex_analysis",
-            "clear_sandbox": False,
-            "seq": False,
-    },
-    "servicex_coffea_plot_cabinetry": {
-        "query_files": ["implement_servicex", "implement_coffea", "implement_plotter", "implement_cabinetry"],
-        "start_dir": "start_files_servicex",
-        "study_name": "servicex_coffea_plot_cabinetry",
-        "clear_sandbox": True,
-        "seq": True,
-    },
-    "agc_full": {
-        "query_files": ["implement_agc_full"],
-        "start_dir": "start_files_servicex",
-        "study_name": "agc_full",
-        "clear_sandbox": True,
-        "seq": False,
-    },
-    "cms_agc": {
-        "query_files": ["implement_cms_agc"],
-        "start_dir": "start_files_cms",
-        "study_name": "cms_agc",
-        "clear_sandbox": True,
-        "seq": False,
-    }
-}
+# Loaded from study_dict.json, located alongside this script.
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "study_dict.json")) as f:
+    STUDIES = json.load(f)
 
 
 def parse_args():

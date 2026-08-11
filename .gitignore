@@ -11,6 +11,7 @@ Agc_claude/.claude/skills/*
 !Agc_claude/.claude/skills/hist-plotter
 !Agc_claude/.claude/skills/coffea-processing
 !Agc_claude/.claude/skills/dataset-retrieval
+!Agc_claude/.claude/skills/corrections-systematics
 __pycache__/
 .ipynb_checkpoints/
 Agc_claude/.container/

@@ -1,174 +1,156 @@
 ---
 name: coffea-processing
-description: Guidance for processing the data and creating histograms of data with necessary cuts, selections, and event weights.
+description: Guidance for processing retrieved data with coffea into histograms - object/event selection (including multiple analysis regions), event weighting, and running the processor locally or with Dask. Pairs with corrections-systematics for anything beyond a single nominal weight per event.
 ---
 
 # Coffea Processing
 
 ## Overview
 
-This skill provides the necessary information to take an existing analysis pipeline up until the point where the data has been retrieved with ServiceX.  This will work on the processing of ServiceX data with coffea and will result in the creation of histogram objects (which we will later use for plotting them and fitting them).
+This skill provides the necessary information to take an existing analysis pipeline up until the point where the data has been retrieved (e.g. via `ServiceX`, or a directly-accessible fileset) and turn it into histograms. The main things to do are: normalize events based on cross-section/luminosity (or data), apply object and event selection (possibly across more than one analysis region), and fill histograms via a class inheriting from a coffea processor.
 
-The main things we need to do is normalize the events based on the correct luminosity and cross-section; then, apply cuts to select the events with the final state we want, and then create a class for the analysis to inherit from a coffea processor.
+For anything beyond a single nominal weight per event — scale-factor corrections, or up/down systematic variations — see the `corrections-systematics` skill, which this one defers to.
 
 ## Existing analysis pipeline and what you should have
 
 At this point in the analysis pipeline, you should have:
 
-- A fileset which contiains addresses of the dataset files that were previously obtained from ServiceX from a query.
+- A `fileset` dictionary mapping dataset/process names to `{"files": [...], "metadata": {...}}`. `metadata` may be as simple as a `dataset_name`, or may carry richer per-sample info such as `process`, `variation`, `xsec`, `nevts` if it was produced by a fileset-construction utility rather than a hand-built dict.
+- Knowledge of how many analysis regions are needed (a single signal region is common, but a control-region/signal-region pair, or more, is also common) and what defines each one.
+
+## Choose a schema
+
+Use `coffea.nanoevents.NanoAODSchema` for CMS/ATLAS NanoAOD-style inputs — it adds cross-references between object collections (e.g. `Jet.matched_muon`) and attaches four-vector behavior automatically. Use `BaseSchema` for flat, ntuple-style inputs (e.g. many ServiceX-delivered flat trees) where no such cross-references or object typing are needed. Infer which applies from the input file structure, or ask if unclear; don't default to `BaseSchema` unconditionally. If using `NanoAODSchema` and some branches genuinely won't be used, `NanoAODSchema.warn_missing_crossrefs = False` silences the resulting warnings.
 
 ## Normalize events
 
-Write a method that takes in a sample name as a string and outputs the cross-section as a float.  It should obtain a cross-section map from an infofile imported previously using `infofile.infos[sample]` where `sample` is the string with the sample name passed as an argument to this method. The luminosity specified should be in pb^-1.  Calculate the xsec weight using the luminosity and variables from the xsec_map, and output the xsec_weight
+Prefer per-sample metadata already attached to the fileset, if present — this is the more portable approach and avoids maintaining a separate cross-section table:
 
-## Select events
-
-Write a method that will select events based on their final state.  The arguments will depend on the final state and what is necessary to specify it.  For example, we might want to ensure there are two taus in the final state and that they are opposite sign; in this case we might want to have the lepton charge and the lepton type as the arguments, and then ensuring that the sum of the lepton charges is 0 and that the the sum of the sum of the lepton types is 30 (since taus have pdg id 15 and we want 2 of them).  Use pdg IDs to select types of particles.
-
-Use awkward methods like ak.sum() in order to sum charges or types.  The method should return an awkward array with selected events that satisfy the selections we want.
-
-Note that this is only selecting a particular final state.  We are not yet trying to distinguish between signal and background events that produced this final state.
-
-
-## Create class
-
-Create a class with the title corresponding to the name of the analysis (eg. HHbbtautauAnalysis if we're working on HH->bbtautau).  It should inherit from the class `processor.ProcessorABC`
-
-The constructor method should have only itself as the argument and do nothing (use `pass`).
-
-Define a method called `process()` which takes in self and an `events` argument (which is an awkward array).  Everything that follows should go in this process(self, events) method.
-
-### The process() method
-
-Register the `vector` package's behavior with awkward array.  This will enable us to manipulate 4-vectors when we do selections and calculations.
-
-Use `events.metadata["dataset_name"]` to access the particular category of data we are dealing with (actual data, simulated signal, simulated background process 1, etc.)
-
-Perform the event selection by redefining events using `events = events[<name of our final state selection method>(events.<relevant variable needed to select events>, <add more variables as necessary>)]`
-
-Construct 4-vectors using 
-```
-particles = ak.zip(
-    {"pt": events.<pt>,
-    "eta": events.<eta>,
-    "phi": events.<phi>,
-    "energy": events.<energy>},
-    with_name="Momentum4D",
-    )
-```
-Of course, you can replace particles with a more specific name depending on what you have.
-
-Now that we have the 4-vectors for each event, use them to calculate whatever discriminating variable we need.  For example, if we are doing an analysis with the final state being a di-tau system, we might want to use the invariant mass as the discriminating variable.  Be sure to use the discriminating variable specified in the query by the user rather than coming up with one yourself.  For a di-tau system for example:
-`m_invariant = (particles[:, 0] + particles[:, 1]).mass / 1000
-We divide by 1000 so that the mass plotted on the histograms will be in GeV
-
-Create a histogram object which we will use for plotting data later.  Use 
-```
-<discriminating_variable>_hist_data = hist.Hist.new.Reg(
-            num_bins,
-            bin_edge_low,
-            bin_edge_high,
-            name="<discriminating_variable>",
-            label="<Nice label for discriminating variable [put unit in square brackets like this]>",
-        ).Weight()
+```python
+x_sec = events.metadata["xsec"]
+nevts_total = events.metadata["nevts"]
+lumi = <luminosity, in pb^-1>
+xsec_weight = x_sec * lumi / nevts_total if events.metadata["process"] != "data" else 1
 ```
 
-For the MC histograms, we need something slightly more complicated in that it needs 3 axes, one for the variable, another for the category (signal, bkgd 1, bkgd 2, etc.), and another for the variations (nominal and systematic variations).  Use the following code to do this:
+If no such metadata is attached to the fileset (e.g. a hand-built `input_files` dict rather than a construction utility), fall back to an external lookup: write a method that takes a sample name and returns its cross-section from a lookup table (e.g. an `infofile`-style module or a JSON/YAML map), and compute the weight the same way. Either way: data always gets weight 1; MC gets `xsec * lumi / nevts`.
 
-```
-<discriminating_variable>_hist_MC = (
-            hist.Hist.new.Reg(
-                num_bins,
-                bin_edge_low,
-                bin_edge_high,
-                name="<discriminating_variable>",
-                label="<Same label as before for discriminating variable>",
-            )
-            .StrCat([k for k in fileset.keys() if k != "Data"], name="dataset")  ## this selects all the categories that are NOT the observed data
-            .StrCat(
-                ["nominal", <list of strings, each one corresponding to categories of systematic variation, usually separate category for each UP and DOWN>],
-                name="variation",
-            )
-            .Weight()
-        )
+## Select objects and events
+
+Apply object-level requirements (kinematic and ID cuts) to each object collection, then build event-level selection masks from the filtered collections.
+
+For a single combined selection, `ak.sum`/`ak.num` plus boolean array operations are enough. Once there is more than one named cut, or regions are built from combinations of cuts, use `coffea.analysis_tools.PackedSelection` instead of tracking separate boolean arrays by hand — it names each cut and lets regions be defined as boolean combinations of named cuts:
+
+```python
+from coffea.analysis_tools import PackedSelection
+
+selections = PackedSelection(dtype='uint64')
+selections.add("<cut_name_1>", <boolean mask over events>)
+selections.add("<cut_name_2>", <boolean mask over events>)
+# combine named cuts into a named region
+selections.add("<region_name>", selections.all("<cut_name_1>", "<cut_name_2>"))
 ```
 
+Note this only defines the final-state selection — it does not yet distinguish signal-like from background-like events; that's the job of the discriminating observable and, later, the fit.
 
-Now it is time to fill the histograms we just created.  Filling the histogram with observed data is easy, so let's do that first.
+## Handle multiple regions
 
-Create an if-else statement.  If the dataset_category is "Data", fill the data histogram with data like
-`<discriminating_variable>_hist_data.fill(<discriminating_variable (as specified by histogram)>=<discriminating_variable (what variable we are putting in)>)`
+If the analysis defines more than one region (e.g. a control region and a signal region), loop over them and build one histogram (or histogram-dict entry) per region, rather than writing near-duplicate code per region:
 
-Else (this falls into the category of MC, no need to specify with elif, just use else):
-
-{within else statement} we need to find the filenames which could correspond to the MC simulated samples.  Use re.findall() to do this, searching for datasets with similar formats as those specified earlier in the analysis (where we chose what files to process).  Take the first element of this list of files (use [0]), this is our "sample".
-
-{still within else statement} Calculate the basic weight as the cross-section weight multiplied by events.mcWeight.  The cross-section weight will be obtained by using the method you defined before for normalizing events, and the input argument "sample" will be the sample you just got in the previous step.  Then define the totalWeights as the basic weight multiplyed by events.scaleFactor.
-
-{still within else statement} Calculate the systematic variations for the weight.  Define the totalWeightsUp as the basic weight multiplied by events.scaleFactorUP.  Likewise for totalWeightsDown, using the basic weight multiplied by scaleFactorDOWN.
-
-{still within else statement} Now we fill the weighted histogram for MC data with the nominal data and systematic variations.  To fill the histogram, use:
+```python
+for region in ["<region_1>", "<region_2>", ...]:
+    region_mask = selections.all(region)
+    region_objects = <object_collection>[region_mask]
+    ...
+    if region == "<region_1>":
+        observable = <region_1's observable expression>
+    elif region == "<region_2>":
+        observable = <region_2's observable expression>
+    hist_dict[region].fill(observable=observable, process=process, variation=variation_name, weight=region_weight)
 ```
-<discriminating_variable>_hist_MC.fill(
-    <discriminating_variable (as specified by histogram)>=<discriminating_variable (what variable we are putting in)>,
-    dataset=dataset_category,
-    variation="nominal",
-    weight=totalWeights,
+
+Each region typically has its own observable definition and its own histogram object (see "Create histograms" below), but shares the same event-weight/normalization logic.
+
+## Create the processor class
+
+Create a class named after the analysis (e.g. `TtbarAnalysis`), inheriting from `processor.ProcessorABC`.
+
+The constructor should build the histogram object(s) needed (see "Create histograms" below) and load anything needed for the full run once — such as `correctionlib.CorrectionSet.from_file(...)` (see `corrections-systematics`) — in `__init__`, not per-event in `process`.
+
+Define `process(self, events)`, containing, in order:
+1. Event weighting (see "Normalize events").
+2. Any object/kinematic systematics setup and looping, if applicable (see `corrections-systematics`) — this wraps the following two steps.
+3. Object + event selection, possibly per-region (see above).
+4. Observable computation and histogram filling, possibly per-region.
+
+Return a dictionary from `process()`, e.g. `{"nevents": {<dataset_name>: len(events)}, "hist_dict": hist_dict}` — include whatever histogram dict(s) were filled (region histograms, and separately any auxiliary histograms, e.g. for ML input features, if applicable).
+
+### `postprocess()`
+
+Define `postprocess(self, accumulator)`; unless the analysis needs cross-chunk postprocessing beyond what `coffea`'s accumulation already does, this can just `return accumulator`.
+
+## Create histograms
+
+Pick a histogram schema based on how many event categories need to be distinguished.
+
+**Data kept structurally separate from MC** (useful when data will always be treated differently downstream, e.g. plotted as points rather than a stacked bar):
+```python
+<var>_hist_data = hist.Hist.new.Reg(num_bins, bin_edge_low, bin_edge_high, name="<var>", label="<label>").Weight()
+<var>_hist_MC = (
+    hist.Hist.new.Reg(num_bins, bin_edge_low, bin_edge_high, name="<var>", label="<label>")
+    .StrCat([<process names>], name="dataset")
+    .StrCat(["nominal", <systematic variation names>], name="variation")
+    .Weight()
 )
 ```
 
-{still within else statement} We must also fill the histogram with every source of systematic uncertainty that we specified (the same list as specified when we created the `<discriminating_variable>_hist_MC` histogram and specified the "variation" axis).  This represents the histogram as it would be if the systematics were shifted up or down one standard deviation.  Fill each of them:
-
-If the systematic uncertainty has to do with SCALE FACTORS, fill the histogram like this: use the same method as for filling nominal, only set variation to "scaleFactorUP" and weight to totalWeightsUp.  Keep the variable plotted the same (<discriminating_variable>). Same goes for "scaleFactorDOWN" and totalWeightsDown.
-
-If the systematic uncertainty is variations in the discriminating variable itself (it's name will involve the name of the discriminating variable), fill the thistogram like this: use the same method as for filling nominal, only set variation to "<name_of_systematic_uncertainty>", weight to totalWeights, and the discriminating variable we are plotting to `<discriminating_variable> * 1.01` if we are dealing with an UPWARD variation.  We use `<discriminating_variable> * 0.99` if we are dealing with a DOWNWARD variation.
-
-{now we exit the else statement, as we are done with filling the MC histograms}  We now return the dictionary of the histograms we created.  This object that should be returned is
-`{"data": <discriminating_variable>_hist_data, "MC: <discriminating_variable>_hist_MC}`
-
-This ends the process() method
-
-
-### The postprocess() method
-
-Define a method called postprocess() which takes in itself and an argument called "accumulator".  This method should just do nothing (use "pass")
-
-
-This concludes the class for the analysis (the one that inherits from processor.ProcessorABC)
-
-
-## Produce the histograms
-
-Now that the processor class is defined, we need to actually run it over the fileset to produce the histograms.
-
-First, define an executor from `coffea.processor`. For local processing, use:
-`executor = processor.FuturesExecutor(workers=NUM_CORES)`
-where `NUM_CORES` is a global setting for how many cores to use, defined earlier in the pipeline alongside the other global settings (e.g. `CHUNKSIZE`).
-
-Next, define a `processor.Runner` using this executor:
-```
-run = processor.Runner(executor=executor, savemetrics=True, metadata_cache={},
-                       chunksize=CHUNKSIZE, schema=BaseSchema)
-```
-`CHUNKSIZE` controls how many events are processed per chunk, and `schema` should be `BaseSchema` unless the data source requires something else.
-
-Before calling the runner, determine the tree name to pass to it. This depends on which ServiceX query method was used earlier to retrieve the data: if the data was queried with a raw uproot-style transformer (e.g. `UprootRaw`), use the actual tree name of the input files; if it was queried with `func_adl`, ServiceX names the returned tree `"servicex"`. For example:
-```
-tree_name = "<original_tree_name>" if <flag for which query method was used> else "servicex"
-```
-
-Finally, call the runner to process the fileset and produce the histograms:
-```
-all_histograms, metrics = run(
-    fileset=fileset,
-    treename=tree_name,
-    processor_instance=<AnalysisClassName>(),
+**Unified histogram covering data and every MC process together** (simpler when there's no structural reason to keep data separate — e.g. data is just filled with weight 1 like any other process, and pseudo-data is built later by summing MC):
+```python
+<region>_hist = (
+    hist.Hist.new.Reg(num_bins, bin_edge_low, bin_edge_high, name="observable", label="<label>")
+    .StrCat([], name="process", label="Process", growth=True)
+    .StrCat([], name="variation", label="Systematic variation", growth=True)
+    .Weight()
 )
 ```
-`fileset` is the dictionary of files obtained from ServiceX earlier, and `<AnalysisClassName>` is the processor class defined in the previous step. `all_histograms` is a dictionary matching whatever the `process()` method returns (e.g. `{"data": ..., "MC": ...}`), and `metrics` contains runtime statistics about the processing that are not otherwise needed.
+Use `growth=True` categorical axes when the full list of process/variation names isn't known up front (e.g. discovered as different fileset entries are processed).
 
-It is useful to time this step, since it is often the most expensive part of the pipeline. Record a timestamp with `t0 = time.time()` immediately before calling `run(...)`, then after it returns print how long it took:
-```
-print(f"execution took {time.time() - t0:.2f} seconds")
+If there are multiple regions, build one histogram per region (e.g. a `dict` keyed by region name), each with its own binning if the observable differs by region. If the analysis also produces auxiliary histograms (e.g. one per ML input feature), build those the same way in a separate dict, generally only in the region(s) where they're meaningful.
+
+## Fill histograms
+
+Fill with `variation="nominal"` and the sample's nominal weight for the central value. For anything beyond that — up/down systematic variations, or a sample that is itself a systematic variation — see `corrections-systematics` for how to compute the weight/variation and what to name it (`<name>_up`/`<name>_down`).
+
+## Choose an executor and run the processor
+
+For local processing:
+```python
+executor = processor.FuturesExecutor(workers=<NUM_CORES>)
 ```
 
+For distributed processing with Dask (useful for large-scale runs), register the analysis package with `cloudpickle` so it ships correctly to workers, then use a Dask executor instead:
+```python
+import cloudpickle
+cloudpickle.register_pickle_by_value(<analysis_package>)
+executor = processor.DaskExecutor(client=<dask_client>)
+```
+Choose between the two behind a boolean flag (e.g. `USE_DASK`) defined among the pipeline's global settings, rather than hardcoding one.
+
+Define a `processor.Runner`:
+```python
+run = processor.Runner(executor=executor, savemetrics=True, metadata_cache={}, chunksize=<CHUNKSIZE>, schema=<schema chosen above>)
+```
+
+Before calling the runner, determine the tree name: if the data was retrieved with a raw/uproot-style query (e.g. `UprootRaw`), use the original tree name (or whatever `ServiceX` renamed it to); if retrieved with `func_adl`, `ServiceX` names the returned tree `"servicex"`.
+
+Preprocess, then run, and time it since this is usually the most expensive step:
+```python
+filemeta = run.preprocess(fileset, treename=tree_name)
+
+t0 = time.monotonic()
+all_histograms, metrics = run(fileset, tree_name, processor_instance=<AnalysisClassName>(...))
+exec_time = time.monotonic() - t0
+print(f"execution took {exec_time:.2f} seconds")
+```
+
+`metrics` contains runtime statistics about the processing; log them if the pipeline has a metrics-tracking utility, otherwise they can be discarded.

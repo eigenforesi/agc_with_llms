@@ -1,6 +1,6 @@
 Implement a complete CMS Open Data ttbar analysis pipeline from scratch in a file called ttbar_analysis_pipeline.py, reproducing the workflow described below.
 Assume that all supporting files (utils/ package, corrections.json, cabinetry_config.yml, cabinetry_config_ml.yml, models/, nanoaod_inputs.json, nanoaod_branch_ratios.json) are already present alongside this file and can be imported/used as-is. Do not reimplement their contents, and do not rely on ttbar_analysis_pipeline.ipynb, which will not be provided.
-Create a new code block (separated by an empty line) for each major step. The pipeline consists of five main stages, to be implemented in order:
+Create a new code block (separated by an empty line) for each major step. The pipeline consists of six main stages, to be implemented in order:
 
 1. Configuration and fileset construction
 Define the global configuration flags: N_FILES_MAX_PER_SAMPLE (number of input files per sample), USE_DASK (toggle Dask executor vs local FuturesExecutor), USE_SERVICEX (toggle ServiceX-based delivery vs direct coffea processing), USE_SERVICEX_UPROOT_RAW (choose the UprootRaw query over func_adl when ServiceX is enabled), USE_SERVICEX_DOWNLOAD (download transformed files instead of remote access), USE_INFERENCE (enable the ML jet-assignment task), and USE_TRITON (use an NVIDIA Triton server for inference instead of local models).
@@ -27,8 +27,10 @@ Processor output: number of events processed per dataset, the region histogram d
 4. Pipeline execution
 Configure the NanoAODSchema (suppressing missing-crossref warnings) and choose a Dask executor (registering the utils package with cloudpickle so it can be shipped to workers) when USE_DASK is set, otherwise a local FuturesExecutor sized by utils.config["benchmarking"]["NUM_CORES"]. Build a coffea processor.Runner with metrics enabled and chunk size from utils.config["benchmarking"]["CHUNKSIZE"]. Use tree name "servicex" if USE_SERVICEX else "Events". Preprocess the fileset, then run it through the processor from stage 3, timing the execution and reporting the elapsed time.
 
-5. Inspecting histograms, plotting, saving, and statistical analysis
+5. Inspecting, plotting, and saving histograms
 Produce stacked per-process plots of the nominal "4j1b" (HT) and "4j2b" (reconstructed top mass) histograms, plus comparison plots overlaying nominal against the b-tagging variations (4j1b) and against the jet energy scale/resolution variations (4j2b); if use_inference is set, also plot every ML feature histogram. Create a figures directory as a sub-directory of the working sandbox directory if one does not already exist, and save each plot as both a .pdf and a .png file there. Save the region histograms and (if use_inference) the ML histograms to ROOT files on disk.
+
+6. Statistical analysis
 Using the saved histograms, build a cabinetry configuration workspace: load cabinetry_config.yml, build and postprocess templates with a rebinning override (merge bins above a 110 GeV lower edge), build and save the pyhf workspace, and fit it with the parameter of interest being the ttbar normalization factor. Produce and save (as .pdf and .png in the figures directory) a pull plot (excluding the ttbar normalization parameter), a correlation matrix plot, and a pre/post-fit data/model comparison plot for both regions with meaningful axis labels. If use_inference is set, additionally build a second workspace from cabinetry_config_ml.yml using the already-produced ML histograms, prune it down to the relevant feature channels, match the previous fit result onto this model, and produce the corresponding pre/post-fit data/model comparison plots.
 Finally, write a results.json file containing the POI value and error, formatted as:
 {

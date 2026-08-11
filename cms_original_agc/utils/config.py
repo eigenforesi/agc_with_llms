@@ -1,12 +1,12 @@
 config = {
     "global": {
         # ServiceX: ignore cache with repeated queries
-        "SERVICEX_IGNORE_CACHE": False,
+        "SERVICEX_IGNORE_CACHE": True,
         # ServiceX: set False to use remote data access
         "USE_SERVICEX_DOWNLOAD": False,
         # analysis facility: set to "coffea_casa" for coffea-casa environments,
         # "EAF" for FNAL, "purdue-af" for Purdue Analysis Facility, "local" for local setups
-        "AF": "coffea_casa",
+        "AF": "local",
         # number of bins for standard histograms in processor
         "NUM_BINS": 25,
         # lower end of standard histograms in processor
@@ -27,7 +27,7 @@ config = {
         "XCACHE_ATLAS_PREFIX": None,
         ### metadata to propagate through to metrics ###
         # "ssl-dev" allows for the switch to local data on /data
-        "AF_NAME": "coffea_casa",
+        "AF_NAME": "local",
         # currently has no effect
         "SYSTEMATICS": "all",
         # does not do anything, only used for metric gathering (set to 1 for distributed coffea-casa)
